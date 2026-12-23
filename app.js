@@ -30,12 +30,15 @@ let unsubs = [];
 
 let ownWorkoutsCache = [];
 let ownMealsCache = [];
+let ownMeasCache = [];
 let activeWorkoutDate = todayStr();
 let activeMealDate = todayStr();
 
 let selectedClient = null;
+let clientsListCache = [];
 let clientWorkoutsCache = [];
 let clientMealsCache = [];
+let clientMeasCache = [];
 let coachFilterMode = "all";
 let coachDateFilter = "";
 
@@ -88,6 +91,7 @@ $("modeRegisterBtn").onclick = () => setAuthMode("register");
 // Ініціалізація дат
 $("workoutDate").value = activeWorkoutDate;
 $("mealDate").value = activeMealDate;
+$("measDate").value = todayStr();
 $("slotDate").value = todayStr();
 
 $("workoutDate").onchange = (e) => {
@@ -117,7 +121,7 @@ function activateTab(target) {
     b.classList.toggle("secondary", !active);
   });
 
-  ["workouts", "nutrition", "slots", "profile", "coach"].forEach((t) => {
+  ["workouts", "nutrition", "measurements", "slots", "profile", "coach"].forEach((t) => {
     $(`tab-${t}`).classList.toggle("hidden", t !== target);
   });
   if (target === "coach" && isCoach) loadClientsCards();
@@ -197,6 +201,7 @@ onAuthStateChanged(auth, async (user) => {
 
   $("workoutsTabBtn").classList.toggle("hidden", isCoach);
   $("nutritionTabBtn").classList.toggle("hidden", isCoach);
+  $("measurementsTabBtn").classList.toggle("hidden", isCoach);
   $("coachTabBtn").classList.toggle("hidden", !isCoach);
   $("coachSlotCreator").classList.toggle("hidden", !isCoach);
 
@@ -253,6 +258,12 @@ function subscribeOwnData(uid) {
     ownMealsCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     renderOwnMeals();
   }));
+
+  const qMeas = query(collection(db, "measurements"), where("uid", "==", uid), orderBy("createdAt", "desc"));
+  unsubs.push(onSnapshot(qMeas, (snap) => {
+    ownMeasCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    renderOwnMeasurements();
+  }));
 }
 
 function renderOwnWorkouts() {
@@ -305,6 +316,31 @@ function renderOwnMeals() {
   $("mealsList").innerHTML = html || `<p class="muted">За цей день прийомів їжі ще немає.</p>`;
 }
 
+function renderOwnMeasurements() {
+  const html = ownMeasCache.map((x) => {
+    const img = x.photoBase64 ? `<img class="meal-img" src="${x.photoBase64}" alt="physique" />` : "";
+    const parts = [
+      x.weight ? `Вага: ${x.weight} кг` : "",
+      x.waist ? `Талія: ${x.waist} см` : "",
+      x.chest ? `Груди: ${x.chest} см` : "",
+      x.arm ? `Рука: ${x.arm} см` : ""
+    ].filter(Boolean).join(" · ");
+
+    return `
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <strong>${formatDayLabel(x.date)}</strong>
+          <button class="secondary" onclick="deleteRecord('measurements','${x.id}')">×</button>
+        </div>
+        <div class="muted">${parts || "Без числових замірів"}</div>
+        ${img}
+      </div>
+    `;
+  }).join("");
+
+  $("measurementsList").innerHTML = html || `<p class="muted">Замірів ще немає.</p>`;
+}
+
 $("addWorkoutBtn").onclick = async () => {
   if (!currentUser || isCoach) return;
   const ex = $("exName").value.trim();
@@ -351,6 +387,35 @@ $("addMealBtn").onclick = async () => {
   $("mealF").value = "";
   $("mealC").value = "";
   $("mealPhoto").value = "";
+};
+
+$("addMeasBtn").onclick = async () => {
+  if (!currentUser || isCoach) return;
+  const date = $("measDate").value || todayStr();
+  const file = $("measPhoto").files[0];
+  let photoBase64 = "";
+  if (file) {
+    photoBase64 = await compressImage(file, 900, 0.7);
+    if (photoBase64.length > 750000) {
+      alert("Фото надто велике навіть після стиснення. Обери інше.");
+      return;
+    }
+  }
+  await addDoc(collection(db, "measurements"), {
+    uid: currentUser.uid,
+    date,
+    weight: $("measWeight").value ? Number($("measWeight").value) : null,
+    waist: $("measWaist").value ? Number($("measWaist").value) : null,
+    chest: $("measChest").value ? Number($("measChest").value) : null,
+    arm: $("measArm").value ? Number($("measArm").value) : null,
+    photoBase64,
+    createdAt: serverTimestamp()
+  });
+  $("measWeight").value = "";
+  $("measWaist").value = "";
+  $("measChest").value = "";
+  $("measArm").value = "";
+  $("measPhoto").value = "";
 };
 
 window.deleteRecord = async (colName, id) => {
@@ -426,30 +491,39 @@ window.removeSlot = async (slotId) => {
   await deleteDoc(doc(db, "slots", slotId));
 };
 
-// Панель тренера: картки клієнтів
+// Панель тренера: картки клієнтів з коректною підсвіткою
+function renderClientsCardsButtons() {
+  $("clientsCards").innerHTML = clientsListCache.map((c) => {
+    const isSelected = selectedClient?.id === c.id;
+    const cls = isSelected ? "active" : "secondary";
+    return `<button type="button" data-client-id="${c.id}" class="${cls}" onclick="selectClient('${c.id}')">${c.name || c.email}</button>`;
+  }).join("") || `<p class="muted">Клієнтів ще немає.</p>`;
+}
+
 async function loadClientsCards() {
   const snap = await getDocs(collection(db, "users"));
-  const clients = snap.docs
+  clientsListCache = snap.docs
     .map((d) => ({ id: d.id, ...d.data() }))
     .filter((u) => u.role !== "coach");
 
-  $("clientsCards").innerHTML = clients.map((c) => {
-    const active = selectedClient?.id === c.id ? "active" : "secondary";
-    return `<button class="${active}" onclick="selectClient('${c.id}')">${c.name || c.email}</button>`;
-  }).join("") || `<p class="muted">Клієнтів ще немає.</p>`;
-
-  if (clients.length) {
-    const targetId = selectedClient && clients.some((c) => c.id === selectedClient.id)
-      ? selectedClient.id
-      : clients[0].id;
-    await selectClient(targetId);
+  if (!clientsListCache.length) {
+    renderClientsCardsButtons();
+    return;
   }
+
+  const targetId = selectedClient && clientsListCache.some((c) => c.id === selectedClient.id)
+    ? selectedClient.id
+    : clientsListCache[0].id;
+
+  await selectClient(targetId);
 }
 
 window.selectClient = async (uid) => {
   const userSnap = await getDoc(doc(db, "users", uid));
   if (!userSnap.exists()) return;
   selectedClient = { id: uid, ...userSnap.data() };
+
+  renderClientsCardsButtons();
 
   $("clientDetail").classList.remove("hidden");
   $("clientInfoCard").innerHTML = `
@@ -465,13 +539,15 @@ window.selectClient = async (uid) => {
   $("coachNoteInput").value = selectedClient.coachNotes || "";
   $("coachNoteMsg").textContent = "";
 
-  const [wSnap, mSnap] = await Promise.all([
+  const [wSnap, mSnap, measSnap] = await Promise.all([
     getDocs(query(collection(db, "workouts"), where("uid", "==", uid), orderBy("createdAt", "desc"))),
-    getDocs(query(collection(db, "meals"), where("uid", "==", uid), orderBy("createdAt", "desc")))
+    getDocs(query(collection(db, "meals"), where("uid", "==", uid), orderBy("createdAt", "desc"))),
+    getDocs(query(collection(db, "measurements"), where("uid", "==", uid), orderBy("createdAt", "desc"))).catch(() => ({ docs: [] }))
   ]);
 
   clientWorkoutsCache = wSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   clientMealsCache = mSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  clientMeasCache = measSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   renderCoachReport();
 };
 
@@ -488,12 +564,14 @@ function setFilterMode(mode) {
   $("filterAllBtn").className = mode === "all" ? "active" : "secondary";
   $("filterWorkoutsBtn").className = mode === "workouts" ? "active" : "secondary";
   $("filterMealsBtn").className = mode === "meals" ? "active" : "secondary";
+  $("filterMeasBtn").className = mode === "measurements" ? "active" : "secondary";
   renderCoachReport();
 }
 
 $("filterAllBtn").onclick = () => setFilterMode("all");
 $("filterWorkoutsBtn").onclick = () => setFilterMode("workouts");
 $("filterMealsBtn").onclick = () => setFilterMode("meals");
+$("filterMeasBtn").onclick = () => setFilterMode("measurements");
 $("clientDateFilter").onchange = (e) => { coachDateFilter = e.target.value; renderCoachReport(); };
 $("clearDateFilterBtn").onclick = () => { coachDateFilter = ""; $("clientDateFilter").value = ""; renderCoachReport(); };
 
@@ -501,6 +579,7 @@ function renderCoachReport() {
   const daysSet = new Set();
   clientWorkoutsCache.forEach((x) => daysSet.add(x.date || "Без дати"));
   clientMealsCache.forEach((x) => daysSet.add(x.date || "Без дати"));
+  clientMeasCache.forEach((x) => daysSet.add(x.date || "Без дати"));
 
   let days = Array.from(daysSet).sort((a, b) => b.localeCompare(a));
   if (coachDateFilter) days = days.filter((d) => d === coachDateFilter);
@@ -513,6 +592,7 @@ function renderCoachReport() {
   $("clientReport").innerHTML = days.map((day) => {
     const wItems = clientWorkoutsCache.filter((x) => (x.date || "Без дати") === day);
     const mItems = clientMealsCache.filter((x) => (x.date || "Без дати") === day);
+    const measItems = clientMeasCache.filter((x) => (x.date || "Без дати") === day);
 
     const groupedW = {};
     for (const x of wItems) {
@@ -535,14 +615,27 @@ function renderCoachReport() {
       return `<div class="card"><strong>${x.title || "Їжа"}</strong><div class="muted">Б:${x.p || 0} Ж:${x.f || 0} В:${x.c || 0}</div>${img}</div>`;
     }).join("") || `<p class="muted">Їжі немає.</p>`;
 
+    const measHtml = measItems.map((x) => {
+      const img = x.photoBase64 ? `<img class="meal-img" src="${x.photoBase64}" alt="physique" />` : "";
+      const parts = [
+        x.weight ? `Вага: ${x.weight} кг` : "",
+        x.waist ? `Талія: ${x.waist} см` : "",
+        x.chest ? `Груди: ${x.chest} см` : "",
+        x.arm ? `Рука: ${x.arm} см` : ""
+      ].filter(Boolean).join(" · ");
+      return `<div class="card"><div>${parts || "Без числових замірів"}</div>${img}</div>`;
+    }).join("") || `<p class="muted">Замірів немає.</p>`;
+
     const kcal = sumP * 4 + sumC * 4 + sumF * 9;
     const wBlock = `<div><h4>Тренування (${wItems.length})</h4>${wHtml}</div>`;
     const mBlock = `<div><h4>Харчування (${mItems.length})</h4><p class="muted">Б ${sumP} · Ж ${sumF} · В ${sumC} (~${kcal} ккал)</p>${mHtml}</div>`;
+    const measBlock = `<div><h4>Заміри (${measItems.length})</h4>${measHtml}</div>`;
 
     let body = "";
     if (coachFilterMode === "workouts") body = wBlock;
     else if (coachFilterMode === "meals") body = mBlock;
-    else body = `<div class="grid-2">${wBlock}${mBlock}</div>`;
+    else if (coachFilterMode === "measurements") body = measBlock;
+    else body = `<div class="grid-2">${wBlock}${mBlock}</div><div style="margin-top:12px;">${measBlock}</div>`;
 
     return `<div class="card" style="margin-bottom: 12px;"><h3 style="margin:0 0 10px;">${formatDayLabel(day)}</h3>${body}</div>`;
   }).join("");
