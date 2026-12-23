@@ -26,9 +26,18 @@
     <section id="authCard" class="card">
       <h3>Вхід або реєстрація</h3>
       <div class="row" style="margin-bottom: 10px;">
-        <input id="nameInput" placeholder="Ім'я та прізвище (напр. Федір Данильчук)" />
+        <input id="nameInput" placeholder="Ім'я та прізвище (напр. Федик Данило)" />
         <input id="emailInput" type="email" placeholder="Email" />
         <input id="passwordInput" type="password" placeholder="Пароль (мін. 6 символів)" />
+      </div>
+      <div class="row" style="margin-bottom: 10px;">
+        <select id="genderInput">
+          <option value="">Стать (для клієнта)</option>
+          <option value="Чоловіча">Чоловіча</option>
+          <option value="Жіноча">Жіноча</option>
+        </select>
+        <input id="heightInput" type="number" placeholder="Зріст (см)" style="width: 130px;" />
+        <input id="phoneInput" type="tel" placeholder="Телефон (+380...)" />
       </div>
       <div class="row">
         <button id="loginBtn">Увійти</button>
@@ -39,16 +48,21 @@
 
     <!-- Основний кабінет -->
     <main id="appMain" class="hidden">
+      <div id="clientCoachNoteBanner" class="card hidden" style="border-color: var(--accent);">
+        <strong>Від тренера:</strong> <span id="clientCoachNoteText"></span>
+      </div>
+
       <div class="tabs">
         <button data-tab="workouts" class="active">Тренування</button>
         <button data-tab="nutrition" class="secondary">Харчування</button>
         <button data-tab="slots" class="secondary">Бронювання</button>
+        <button data-tab="profile" class="secondary">Мій профіль</button>
         <button id="coachTabBtn" data-tab="coach" class="secondary hidden">Панель тренера</button>
       </div>
 
       <!-- Тренування -->
       <section id="tab-workouts" class="card">
-        <h3>Записати підхід</h3>
+        <h3>Мої тренування</h3>
         <div class="row" style="margin-bottom: 10px;">
           <input id="exName" placeholder="Вправа (напр. Жим лежачи)" />
           <input id="exWeight" type="number" step="0.5" placeholder="Вага (кг)" style="width: 120px;" />
@@ -60,7 +74,7 @@
 
       <!-- Харчування -->
       <section id="tab-nutrition" class="card hidden">
-        <h3>Прийом їжі (БЖВ + фото)</h3>
+        <h3>Моє харчування (БЖВ + фото)</h3>
         <div class="row" style="margin-bottom: 10px;">
           <input id="mealTitle" placeholder="Страва" />
           <input id="mealP" type="number" placeholder="Б" style="width: 85px;" />
@@ -69,6 +83,7 @@
           <input id="mealPhoto" type="file" accept="image/*" />
           <button id="addMealBtn">Додати</button>
         </div>
+        <div id="mealsSummary" class="muted" style="margin-bottom: 10px;"></div>
         <div id="mealsList"></div>
       </section>
 
@@ -83,13 +98,47 @@
         <div id="slotsList"></div>
       </section>
 
+      <!-- Профіль користувача -->
+      <section id="tab-profile" class="card hidden">
+        <h3>Анкета та контакти</h3>
+        <div class="row" style="margin-bottom: 10px;">
+          <input id="profName" placeholder="Ім'я та прізвище" />
+          <select id="profGender">
+            <option value="">Стать</option>
+            <option value="Чоловіча">Чоловіча</option>
+            <option value="Жіноча">Жіноча</option>
+          </select>
+          <input id="profHeight" type="number" placeholder="Зріст (см)" style="width: 130px;" />
+          <input id="profPhone" type="tel" placeholder="Телефон" />
+          <button id="saveProfileBtn">Зберегти анкету</button>
+        </div>
+        <p id="profMsg" class="muted"></p>
+      </section>
+
       <!-- Панель тренера -->
       <section id="tab-coach" class="card hidden">
-        <h3>Клієнти</h3>
-        <div class="row" style="margin-bottom: 12px;">
-          <select id="clientSelect"></select>
+        <h3>Клієнти тренера</h3>
+        <div id="clientsCards" class="row" style="margin-bottom: 14px;"></div>
+
+        <div id="clientDetail" class="hidden">
+          <div id="clientInfoCard" class="card"></div>
+          <div class="card">
+            <h4 style="margin: 0 0 8px;">Нотатка тренера (бачить клієнт)</h4>
+            <div class="row">
+              <input id="coachNoteInput" placeholder="Напр.: підняти вагу на жимі, +200 ккал..." style="flex: 1; min-width: 220px;" />
+              <button id="saveCoachNoteBtn">Зберегти нотатку</button>
+            </div>
+            <p id="coachNoteMsg" class="muted" style="margin: 6px 0 0;"></p>
+          </div>
+          <div class="row" style="margin-bottom: 10px;">
+            <button id="filterAllBtn" class="active">Усе</button>
+            <button id="filterWorkoutsBtn" class="secondary">Тільки тренування</button>
+            <button id="filterMealsBtn" class="secondary">Тільки їжа</button>
+            <input id="clientDateFilter" type="date" />
+            <button id="clearDateFilterBtn" class="secondary">Скинути дату</button>
+          </div>
+          <div id="clientReport" class="grid-2"></div>
         </div>
-        <div id="clientReport" class="grid-2"></div>
       </section>
     </main>
   </div>
