@@ -75,7 +75,7 @@ async function compressImage(file, maxSide = 720, quality = 0.65) {
   return canvas.toDataURL("image/jpeg", quality);
 }
 
-// Перемикач Вхід / Реєстрація (за замовчуванням Вхід)
+// Перемикач Вхід / Реєстрація
 function setAuthMode(mode) {
   const isLogin = mode === "login";
   $("loginForm").classList.toggle("hidden", !isLogin);
@@ -88,7 +88,7 @@ function setAuthMode(mode) {
 $("modeLoginBtn").onclick = () => setAuthMode("login");
 $("modeRegisterBtn").onclick = () => setAuthMode("register");
 
-// Ініціалізація дат
+// Дати
 $("workoutDate").value = activeWorkoutDate;
 $("mealDate").value = activeMealDate;
 $("measDate").value = todayStr();
@@ -131,7 +131,7 @@ document.querySelectorAll(".tabs button[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => activateTab(btn.dataset.tab));
 });
 
-// Auth (тільки email та пароль)
+// Auth
 $("registerBtn").onclick = async () => {
   const email = $("regEmail").value.trim();
   const pass = $("regPassword").value;
@@ -259,15 +259,20 @@ function subscribeOwnData(uid) {
     renderOwnMeals();
   }));
 
-  const qMeas = query(collection(db, "measurements"), where("uid", "==", uid), orderBy("createdAt", "desc"));
+  const qMeas = query(collection(db, "measurements"), where("uid", "==", uid));
   unsubs.push(onSnapshot(qMeas, (snap) => {
-    ownMeasCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    ownMeasCache = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.date || "").localeCompare(a.date || "") || ((b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
     renderOwnMeasurements();
   }));
 }
 
 function renderOwnWorkouts() {
   const items = ownWorkoutsCache.filter((x) => (x.date || todayStr()) === activeWorkoutDate);
+  const lastTitle = items.find((x) => x.workoutTitle)?.workoutTitle || "";
+  if (lastTitle && !$("workoutTitle").value) $("workoutTitle").value = lastTitle;
+
   const grouped = {};
   for (const x of items) {
     const key = x.exercise || "Вправа";
@@ -275,7 +280,7 @@ function renderOwnWorkouts() {
     grouped[key].push(x);
   }
 
-  $("workoutsSummary").textContent = `${formatDayLabel(activeWorkoutDate)} · Підходів: ${items.length}`;
+  $("workoutsSummary").textContent = `${formatDayLabel(activeWorkoutDate)}${lastTitle ? " · " + lastTitle : ""}`;
 
   const html = Object.entries(grouped).map(([ex, sets]) => {
     const setsHtml = sets.map((s, idx) => `
@@ -299,10 +304,11 @@ function renderOwnMeals() {
     sumF += Number(x.f || 0);
     sumC += Number(x.c || 0);
     const img = x.photoBase64 ? `<img class="meal-img" src="${x.photoBase64}" alt="meal" />` : "";
+    const meta = [x.mealType, x.grams ? `${x.grams} г` : ""].filter(Boolean).join(" · ");
     return `
       <div class="card">
         <div class="row" style="justify-content:space-between;">
-          <strong>${x.title || "Прийом їжі"}</strong>
+          <div><strong>${x.title || "Прийом їжі"}</strong>${meta ? ` <span class="muted">(${meta})</span>` : ""}</div>
           <button class="secondary" onclick="deleteRecord('meals','${x.id}')">×</button>
         </div>
         <div class="muted">Б: ${x.p || 0}, Ж: ${x.f || 0}, В: ${x.c || 0}</div>
@@ -328,11 +334,12 @@ function renderOwnMeasurements() {
 
     return `
       <div class="card">
-        <div class="row" style="justify-content:space-between;">
+        <div class="row" style="justify-content:space-between; margin-bottom: 6px;">
           <strong>${formatDayLabel(x.date)}</strong>
           <button class="secondary" onclick="deleteRecord('measurements','${x.id}')">×</button>
         </div>
         <div class="muted">${parts || "Без числових замірів"}</div>
+        ${x.note ? `<div class="muted" style="margin-top:4px;">Коментар: ${x.note}</div>` : ""}
         ${img}
       </div>
     `;
@@ -346,9 +353,11 @@ $("addWorkoutBtn").onclick = async () => {
   const ex = $("exName").value.trim();
   if (!ex) return;
   const date = $("workoutDate").value || todayStr();
+  const workoutTitle = $("workoutTitle").value.trim();
   activeWorkoutDate = date;
   await addDoc(collection(db, "workouts"), {
     uid: currentUser.uid,
+    workoutTitle,
     exercise: ex,
     weight: Number($("exWeight").value || 0),
     reps: Number($("exReps").value || 0),
@@ -374,7 +383,9 @@ $("addMealBtn").onclick = async () => {
   }
   await addDoc(collection(db, "meals"), {
     uid: currentUser.uid,
+    mealType: $("mealType").value,
     title: $("mealTitle").value.trim(),
+    grams: $("mealGrams").value ? Number($("mealGrams").value) : null,
     p: Number($("mealP").value || 0),
     f: Number($("mealF").value || 0),
     c: Number($("mealC").value || 0),
@@ -383,6 +394,7 @@ $("addMealBtn").onclick = async () => {
     createdAt: serverTimestamp()
   });
   $("mealTitle").value = "";
+  $("mealGrams").value = "";
   $("mealP").value = "";
   $("mealF").value = "";
   $("mealC").value = "";
@@ -391,31 +403,49 @@ $("addMealBtn").onclick = async () => {
 
 $("addMeasBtn").onclick = async () => {
   if (!currentUser || isCoach) return;
-  const date = $("measDate").value || todayStr();
-  const file = $("measPhoto").files[0];
-  let photoBase64 = "";
-  if (file) {
-    photoBase64 = await compressImage(file, 900, 0.7);
-    if (photoBase64.length > 750000) {
-      alert("Фото надто велике навіть після стиснення. Обери інше.");
-      return;
+  const btn = $("addMeasBtn");
+  btn.disabled = true;
+
+  try {
+    const date = $("measDate").value || todayStr();
+    const file = $("measPhoto").files[0];
+    let photoBase64 = "";
+
+    if (file) {
+      photoBase64 = await compressImage(file, 720, 0.6);
+      if (photoBase64.length > 750000) {
+        photoBase64 = await compressImage(file, 540, 0.5);
+      }
+      if (photoBase64.length > 850000) {
+        alert("Фото занадто важке навіть після стиснення. Спробуй інше або без фото.");
+        return;
+      }
     }
+
+    await addDoc(collection(db, "measurements"), {
+      uid: currentUser.uid,
+      date,
+      weight: $("measWeight").value ? Number($("measWeight").value) : null,
+      waist: $("measWaist").value ? Number($("measWaist").value) : null,
+      chest: $("measChest").value ? Number($("measChest").value) : null,
+      arm: $("measArm").value ? Number($("measArm").value) : null,
+      note: $("measNote").value.trim(),
+      photoBase64,
+      createdAt: serverTimestamp()
+    });
+
+    $("measWeight").value = "";
+    $("measWaist").value = "";
+    $("measChest").value = "";
+    $("measArm").value = "";
+    $("measNote").value = "";
+    $("measPhoto").value = "";
+  } catch (e) {
+    console.error("addMeasBtn error:", e);
+    alert("Помилка збереження заміру: " + (e?.message || e));
+  } finally {
+    btn.disabled = false;
   }
-  await addDoc(collection(db, "measurements"), {
-    uid: currentUser.uid,
-    date,
-    weight: $("measWeight").value ? Number($("measWeight").value) : null,
-    waist: $("measWaist").value ? Number($("measWaist").value) : null,
-    chest: $("measChest").value ? Number($("measChest").value) : null,
-    arm: $("measArm").value ? Number($("measArm").value) : null,
-    photoBase64,
-    createdAt: serverTimestamp()
-  });
-  $("measWeight").value = "";
-  $("measWaist").value = "";
-  $("measChest").value = "";
-  $("measArm").value = "";
-  $("measPhoto").value = "";
 };
 
 window.deleteRecord = async (colName, id) => {
@@ -491,7 +521,7 @@ window.removeSlot = async (slotId) => {
   await deleteDoc(doc(db, "slots", slotId));
 };
 
-// Панель тренера: картки клієнтів з коректною підсвіткою
+// Панель тренера
 function renderClientsCardsButtons() {
   $("clientsCards").innerHTML = clientsListCache.map((c) => {
     const isSelected = selectedClient?.id === c.id;
@@ -542,12 +572,15 @@ window.selectClient = async (uid) => {
   const [wSnap, mSnap, measSnap] = await Promise.all([
     getDocs(query(collection(db, "workouts"), where("uid", "==", uid), orderBy("createdAt", "desc"))),
     getDocs(query(collection(db, "meals"), where("uid", "==", uid), orderBy("createdAt", "desc"))),
-    getDocs(query(collection(db, "measurements"), where("uid", "==", uid), orderBy("createdAt", "desc"))).catch(() => ({ docs: [] }))
+    getDocs(query(collection(db, "measurements"), where("uid", "==", uid))).catch(() => ({ docs: [] }))
   ]);
 
   clientWorkoutsCache = wSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   clientMealsCache = mSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  clientMeasCache = measSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  clientMeasCache = measSnap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || ((b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
+
   renderCoachReport();
 };
 
@@ -594,6 +627,8 @@ function renderCoachReport() {
     const mItems = clientMealsCache.filter((x) => (x.date || "Без дати") === day);
     const measItems = clientMeasCache.filter((x) => (x.date || "Без дати") === day);
 
+    const workoutTitle = wItems.find((x) => x.workoutTitle)?.workoutTitle || "Тренування";
+
     const groupedW = {};
     for (const x of wItems) {
       const key = x.exercise || "Вправа";
@@ -612,7 +647,16 @@ function renderCoachReport() {
       sumF += Number(x.f || 0);
       sumC += Number(x.c || 0);
       const img = x.photoBase64 ? `<img class="meal-img" src="${x.photoBase64}" alt="meal" />` : "";
-      return `<div class="card"><strong>${x.title || "Їжа"}</strong><div class="muted">Б:${x.p || 0} Ж:${x.f || 0} В:${x.c || 0}</div>${img}</div>`;
+      const meta = [x.mealType, x.grams ? `${x.grams} г` : ""].filter(Boolean).join(" · ");
+      return `
+        <div class="card">
+          <div class="row" style="justify-content:space-between;">
+            <div><strong>${x.title || "Їжа"}</strong>${meta ? ` <span class="muted">(${meta})</span>` : ""}</div>
+            <button class="secondary" onclick="deleteRecord('meals','${x.id}')">×</button>
+          </div>
+          <div class="muted">Б:${x.p || 0} Ж:${x.f || 0} В:${x.c || 0}</div>
+          ${img}
+        </div>`;
     }).join("") || `<p class="muted">Їжі немає.</p>`;
 
     const measHtml = measItems.map((x) => {
@@ -623,13 +667,21 @@ function renderCoachReport() {
         x.chest ? `Груди: ${x.chest} см` : "",
         x.arm ? `Рука: ${x.arm} см` : ""
       ].filter(Boolean).join(" · ");
-      return `<div class="card"><div>${parts || "Без числових замірів"}</div>${img}</div>`;
+      return `
+        <div class="card">
+          <div class="row" style="justify-content:space-between;">
+            <div>${parts || "Без числових замірів"}</div>
+            <button class="secondary" onclick="deleteRecord('measurements','${x.id}')">×</button>
+          </div>
+          ${x.note ? `<div class="muted" style="margin-top:4px;">${x.note}</div>` : ""}
+          ${img}
+        </div>`;
     }).join("") || `<p class="muted">Замірів немає.</p>`;
 
     const kcal = sumP * 4 + sumC * 4 + sumF * 9;
-    const wBlock = `<div><h4>Тренування (${wItems.length})</h4>${wHtml}</div>`;
-    const mBlock = `<div><h4>Харчування (${mItems.length})</h4><p class="muted">Б ${sumP} · Ж ${sumF} · В ${sumC} (~${kcal} ккал)</p>${mHtml}</div>`;
-    const measBlock = `<div><h4>Заміри (${measItems.length})</h4>${measHtml}</div>`;
+    const wBlock = `<div><h4>${workoutTitle}</h4>${wHtml}</div>`;
+    const mBlock = `<div><h4>Харчування</h4><p class="muted">Б ${sumP} · Ж ${sumF} · В ${sumC} (~${kcal} ккал)</p>${mHtml}</div>`;
+    const measBlock = `<div><h4>Заміри</h4>${measHtml}</div>`;
 
     let body = "";
     if (coachFilterMode === "workouts") body = wBlock;
