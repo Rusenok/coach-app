@@ -29,7 +29,6 @@
         <button id="modeRegisterBtn" type="button" class="secondary">Реєстрація</button>
       </div>
 
-      <!-- Форма входу (за замовчуванням) -->
       <div id="loginForm">
         <h3 style="margin-top: 0;">Вхід в акаунт</h3>
         <div class="row" style="margin-bottom: 10px;">
@@ -39,7 +38,6 @@
         <button id="loginBtn">Увійти</button>
       </div>
 
-      <!-- Форма реєстрації -->
       <div id="registerForm" class="hidden">
         <h3 style="margin-top: 0;">Створення акаунта</h3>
         <div class="row" style="margin-bottom: 10px;">
@@ -77,6 +75,9 @@
           </div>
         </div>
         <div class="row" style="margin-bottom: 10px;">
+          <input id="workoutTitle" placeholder="Назва тренування (напр. Тренування верху)" style="flex: 1; min-width: 220px;" />
+        </div>
+        <div class="row" style="margin-bottom: 10px;">
           <input id="exName" placeholder="Вправа (напр. Жим лежачи)" />
           <input id="exWeight" type="number" step="0.5" placeholder="Вага (кг)" style="width: 120px;" />
           <input id="exReps" type="number" placeholder="Повтори" style="width: 110px;" />
@@ -89,17 +90,26 @@
       <!-- Харчування -->
       <section id="tab-nutrition" class="card hidden">
         <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
-          <h3 style="margin: 0;">Моє харчування (БЖВ + фото)</h3>
+          <h3 style="margin: 0;">Моє харчування</h3>
           <div class="row">
             <input id="mealDate" type="date" />
             <button id="mealTodayBtn" class="secondary">Сьогодні</button>
           </div>
         </div>
         <div class="row" style="margin-bottom: 10px;">
-          <input id="mealTitle" placeholder="Страва" />
-          <input id="mealP" type="number" placeholder="Б" style="width: 85px;" />
-          <input id="mealF" type="number" placeholder="Ж" style="width: 85px;" />
-          <input id="mealC" type="number" placeholder="В" style="width: 85px;" />
+          <select id="mealType" style="width: 140px;">
+            <option value="Сніданок">Сніданок</option>
+            <option value="Обід">Обід</option>
+            <option value="Вечеря">Вечеря</option>
+            <option value="Перекус">Перекус</option>
+          </select>
+          <input id="mealTitle" placeholder="Назва страви (напр. Вівсянка з яйцями)" style="flex: 1; min-width: 180px;" />
+          <input id="mealGrams" type="number" placeholder="Вага (г)" style="width: 100px;" />
+        </div>
+        <div class="row" style="margin-bottom: 10px;">
+          <input id="mealP" type="number" placeholder="Б" style="width: 80px;" />
+          <input id="mealF" type="number" placeholder="Ж" style="width: 80px;" />
+          <input id="mealC" type="number" placeholder="В" style="width: 80px;" />
           <input id="mealPhoto" type="file" accept="image/*" />
           <button id="addMealBtn">Додати</button>
         </div>
@@ -110,14 +120,17 @@
       <!-- Заміри та фото фігури -->
       <section id="tab-measurements" class="card hidden">
         <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
-          <h3 style="margin: 0;">Заміри ваги, обхватів та фото фігури</h3>
+          <h3 style="margin: 0;">Заміри ваги, обхватів та фото</h3>
           <input id="measDate" type="date" />
         </div>
         <div class="row" style="margin-bottom: 10px;">
-          <input id="measWeight" type="number" step="0.1" placeholder="Вага (кг)" style="width: 120px;" />
-          <input id="measWaist" type="number" step="0.5" placeholder="Талія (см)" style="width: 120px;" />
-          <input id="measChest" type="number" step="0.5" placeholder="Груди (см)" style="width: 120px;" />
-          <input id="measArm" type="number" step="0.5" placeholder="Рука (см)" style="width: 120px;" />
+          <input id="measWeight" type="number" step="0.1" placeholder="Вага (кг)" style="width: 115px;" />
+          <input id="measWaist" type="number" step="0.5" placeholder="Талія (см)" style="width: 115px;" />
+          <input id="measChest" type="number" step="0.5" placeholder="Груди (см)" style="width: 115px;" />
+          <input id="measArm" type="number" step="0.5" placeholder="Рука (см)" style="width: 115px;" />
+        </div>
+        <div class="row" style="margin-bottom: 10px;">
+          <input id="measNote" placeholder="Коментар (напр. зранку натще)" style="flex: 1; min-width: 180px;" />
           <input id="measPhoto" type="file" accept="image/*" />
           <button id="addMeasBtn">Зберегти замір</button>
         </div>
@@ -169,8 +182,8 @@
           </div>
           <div class="row" style="margin-bottom: 10px;">
             <button id="filterAllBtn" class="active">Усе</button>
-            <button id="filterWorkoutsBtn" class="secondary">Тільки тренування</button>
-            <button id="filterMealsBtn" class="secondary">Тільки їжа</button>
+            <button id="filterWorkoutsBtn" class="secondary">Тренування</button>
+            <button id="filterMealsBtn" class="secondary">Харчування</button>
             <button id="filterMeasBtn" class="secondary">Заміри</button>
             <input id="clientDateFilter" type="date" />
             <button id="clearDateFilterBtn" class="secondary">Усі дні</button>
