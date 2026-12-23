@@ -127,17 +127,17 @@ document.querySelectorAll(".tabs button[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => activateTab(btn.dataset.tab));
 });
 
-// Auth
+// Auth (тільки email та пароль)
 $("registerBtn").onclick = async () => {
-  const name = $("regName").value.trim() || "Клієнт";
   const email = $("regEmail").value.trim();
   const pass = $("regPassword").value;
+  const fallbackName = email ? email.split("@")[0] : "Клієнт";
 
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, pass);
-    await updateProfile(cred.user, { displayName: name });
+    await updateProfile(cred.user, { displayName: fallbackName });
     await setDoc(doc(db, "users", cred.user.uid), {
-      name,
+      name: fallbackName,
       email,
       gender: "",
       height: null,
