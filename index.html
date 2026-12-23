@@ -61,6 +61,7 @@
       <div class="tabs">
         <button id="workoutsTabBtn" data-tab="workouts" class="active">Тренування</button>
         <button id="nutritionTabBtn" data-tab="nutrition" class="secondary">Харчування</button>
+        <button id="measurementsTabBtn" data-tab="measurements" class="secondary">Заміри</button>
         <button id="slotsTabBtn" data-tab="slots" class="secondary">Бронювання</button>
         <button id="profileTabBtn" data-tab="profile" class="secondary">Мій профіль</button>
         <button id="coachTabBtn" data-tab="coach" class="secondary hidden">Панель тренера</button>
@@ -104,6 +105,23 @@
         </div>
         <div id="mealsSummary" class="muted" style="margin-bottom: 10px;"></div>
         <div id="mealsList"></div>
+      </section>
+
+      <!-- Заміри та фото фігури -->
+      <section id="tab-measurements" class="card hidden">
+        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+          <h3 style="margin: 0;">Заміри ваги, обхватів та фото фігури</h3>
+          <input id="measDate" type="date" />
+        </div>
+        <div class="row" style="margin-bottom: 10px;">
+          <input id="measWeight" type="number" step="0.1" placeholder="Вага (кг)" style="width: 120px;" />
+          <input id="measWaist" type="number" step="0.5" placeholder="Талія (см)" style="width: 120px;" />
+          <input id="measChest" type="number" step="0.5" placeholder="Груди (см)" style="width: 120px;" />
+          <input id="measArm" type="number" step="0.5" placeholder="Рука (см)" style="width: 120px;" />
+          <input id="measPhoto" type="file" accept="image/*" />
+          <button id="addMeasBtn">Зберегти замір</button>
+        </div>
+        <div id="measurementsList"></div>
       </section>
 
       <!-- Бронювання -->
@@ -153,6 +171,7 @@
             <button id="filterAllBtn" class="active">Усе</button>
             <button id="filterWorkoutsBtn" class="secondary">Тільки тренування</button>
             <button id="filterMealsBtn" class="secondary">Тільки їжа</button>
+            <button id="filterMeasBtn" class="secondary">Заміри</button>
             <input id="clientDateFilter" type="date" />
             <button id="clearDateFilterBtn" class="secondary">Усі дні</button>
           </div>
