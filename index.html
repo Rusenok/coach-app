@@ -24,25 +24,32 @@
 
     <!-- Вхід / Реєстрація -->
     <section id="authCard" class="card">
-      <h3>Вхід або реєстрація</h3>
-      <div class="row" style="margin-bottom: 10px;">
-        <input id="nameInput" placeholder="Ім'я та прізвище (напр. Федик Данило)" />
-        <input id="emailInput" type="email" placeholder="Email" />
-        <input id="passwordInput" type="password" placeholder="Пароль (мін. 6 символів)" />
+      <div class="tabs" style="margin-bottom: 14px;">
+        <button id="modeLoginBtn" type="button" class="active">Вхід</button>
+        <button id="modeRegisterBtn" type="button" class="secondary">Реєстрація</button>
       </div>
-      <div class="row" style="margin-bottom: 10px;">
-        <select id="genderInput">
-          <option value="">Стать (для клієнта)</option>
-          <option value="Чоловіча">Чоловіча</option>
-          <option value="Жіноча">Жіноча</option>
-        </select>
-        <input id="heightInput" type="number" placeholder="Зріст (см)" style="width: 130px;" />
-        <input id="phoneInput" type="tel" placeholder="Телефон (+380...)" />
-      </div>
-      <div class="row">
+
+      <!-- Форма входу (за замовчуванням) -->
+      <div id="loginForm">
+        <h3 style="margin-top: 0;">Вхід в акаунт</h3>
+        <div class="row" style="margin-bottom: 10px;">
+          <input id="loginEmail" type="email" placeholder="Email" />
+          <input id="loginPassword" type="password" placeholder="Пароль" />
+        </div>
         <button id="loginBtn">Увійти</button>
-        <button id="registerBtn" class="secondary">Зареєструватися</button>
       </div>
+
+      <!-- Форма реєстрації -->
+      <div id="registerForm" class="hidden">
+        <h3 style="margin-top: 0;">Створення акаунта</h3>
+        <div class="row" style="margin-bottom: 10px;">
+          <input id="regName" placeholder="Ім'я та прізвище (напр. Федик Данило)" />
+          <input id="regEmail" type="email" placeholder="Email" />
+          <input id="regPassword" type="password" placeholder="Пароль (мін. 6 символів)" />
+        </div>
+        <button id="registerBtn">Зареєструватися</button>
+      </div>
+
       <p id="authMsg" class="muted"></p>
     </section>
 
