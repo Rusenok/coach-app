@@ -72,6 +72,19 @@ async function compressImage(file, maxSide = 720, quality = 0.65) {
   return canvas.toDataURL("image/jpeg", quality);
 }
 
+// Перемикач Вхід / Реєстрація (за замовчуванням Вхід)
+function setAuthMode(mode) {
+  const isLogin = mode === "login";
+  $("loginForm").classList.toggle("hidden", !isLogin);
+  $("registerForm").classList.toggle("hidden", isLogin);
+  $("modeLoginBtn").className = isLogin ? "active" : "secondary";
+  $("modeRegisterBtn").className = !isLogin ? "active" : "secondary";
+  $("authMsg").textContent = "";
+}
+
+$("modeLoginBtn").onclick = () => setAuthMode("login");
+$("modeRegisterBtn").onclick = () => setAuthMode("register");
+
 // Ініціалізація дат
 $("workoutDate").value = activeWorkoutDate;
 $("mealDate").value = activeMealDate;
@@ -98,7 +111,7 @@ $("mealTodayBtn").onclick = () => {
 };
 
 function activateTab(target) {
-  document.querySelectorAll(".tabs button").forEach((b) => {
+  document.querySelectorAll(".tabs button[data-tab]").forEach((b) => {
     const active = b.dataset.tab === target;
     b.classList.toggle("active", active);
     b.classList.toggle("secondary", !active);
@@ -110,19 +123,15 @@ function activateTab(target) {
   if (target === "coach" && isCoach) loadClientsCards();
 }
 
-// Вкладки
-document.querySelectorAll(".tabs button").forEach((btn) => {
+document.querySelectorAll(".tabs button[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => activateTab(btn.dataset.tab));
 });
 
 // Auth
 $("registerBtn").onclick = async () => {
-  const name = $("nameInput").value.trim() || "Клієнт";
-  const email = $("emailInput").value.trim();
-  const pass = $("passwordInput").value;
-  const gender = $("genderInput").value;
-  const height = $("heightInput").value ? Number($("heightInput").value) : null;
-  const phone = $("phoneInput").value.trim();
+  const name = $("regName").value.trim() || "Клієнт";
+  const email = $("regEmail").value.trim();
+  const pass = $("regPassword").value;
 
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, pass);
@@ -130,9 +139,9 @@ $("registerBtn").onclick = async () => {
     await setDoc(doc(db, "users", cred.user.uid), {
       name,
       email,
-      gender,
-      height,
-      phone,
+      gender: "",
+      height: null,
+      phone: "",
       coachNotes: "",
       role: email.toLowerCase() === COACH_EMAIL.toLowerCase() ? "coach" : "client",
       createdAt: serverTimestamp()
@@ -145,7 +154,7 @@ $("registerBtn").onclick = async () => {
 
 $("loginBtn").onclick = async () => {
   try {
-    await signInWithEmailAndPassword(auth, $("emailInput").value.trim(), $("passwordInput").value);
+    await signInWithEmailAndPassword(auth, $("loginEmail").value.trim(), $("loginPassword").value);
     $("authMsg").textContent = "";
   } catch (e) {
     $("authMsg").textContent = e.message;
@@ -160,6 +169,7 @@ onAuthStateChanged(auth, async (user) => {
   currentUser = user;
 
   if (!user) {
+    setAuthMode("login");
     $("authCard").classList.remove("hidden");
     $("appMain").classList.add("hidden");
     $("userBar").classList.add("hidden");
@@ -185,7 +195,6 @@ onAuthStateChanged(auth, async (user) => {
   $("userBar").classList.remove("hidden");
   $("userLabel").textContent = `${currentProfile.name} (${isCoach ? "Тренер" : "Клієнт"})`;
 
-  // Для тренера ховаємо особисті вкладки тренувань і харчування — залишаємо бронювання, профіль і панель тренера
   $("workoutsTabBtn").classList.toggle("hidden", isCoach);
   $("nutritionTabBtn").classList.toggle("hidden", isCoach);
   $("coachTabBtn").classList.toggle("hidden", !isCoach);
