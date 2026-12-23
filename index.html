@@ -53,28 +53,41 @@
       </div>
 
       <div class="tabs">
-        <button data-tab="workouts" class="active">Тренування</button>
-        <button data-tab="nutrition" class="secondary">Харчування</button>
-        <button data-tab="slots" class="secondary">Бронювання</button>
-        <button data-tab="profile" class="secondary">Мій профіль</button>
+        <button id="workoutsTabBtn" data-tab="workouts" class="active">Тренування</button>
+        <button id="nutritionTabBtn" data-tab="nutrition" class="secondary">Харчування</button>
+        <button id="slotsTabBtn" data-tab="slots" class="secondary">Бронювання</button>
+        <button id="profileTabBtn" data-tab="profile" class="secondary">Мій профіль</button>
         <button id="coachTabBtn" data-tab="coach" class="secondary hidden">Панель тренера</button>
       </div>
 
       <!-- Тренування -->
       <section id="tab-workouts" class="card">
-        <h3>Мої тренування</h3>
+        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+          <h3 style="margin: 0;">Мої тренування</h3>
+          <div class="row">
+            <input id="workoutDate" type="date" />
+            <button id="workoutTodayBtn" class="secondary">Сьогодні</button>
+          </div>
+        </div>
         <div class="row" style="margin-bottom: 10px;">
           <input id="exName" placeholder="Вправа (напр. Жим лежачи)" />
           <input id="exWeight" type="number" step="0.5" placeholder="Вага (кг)" style="width: 120px;" />
           <input id="exReps" type="number" placeholder="Повтори" style="width: 110px;" />
           <button id="addWorkoutBtn">Зберегти</button>
         </div>
+        <div id="workoutsSummary" class="muted" style="margin-bottom: 10px;"></div>
         <div id="workoutsList"></div>
       </section>
 
       <!-- Харчування -->
       <section id="tab-nutrition" class="card hidden">
-        <h3>Моє харчування (БЖВ + фото)</h3>
+        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+          <h3 style="margin: 0;">Моє харчування (БЖВ + фото)</h3>
+          <div class="row">
+            <input id="mealDate" type="date" />
+            <button id="mealTodayBtn" class="secondary">Сьогодні</button>
+          </div>
+        </div>
         <div class="row" style="margin-bottom: 10px;">
           <input id="mealTitle" placeholder="Страва" />
           <input id="mealP" type="number" placeholder="Б" style="width: 85px;" />
@@ -135,9 +148,9 @@
             <button id="filterWorkoutsBtn" class="secondary">Тільки тренування</button>
             <button id="filterMealsBtn" class="secondary">Тільки їжа</button>
             <input id="clientDateFilter" type="date" />
-            <button id="clearDateFilterBtn" class="secondary">Скинути дату</button>
+            <button id="clearDateFilterBtn" class="secondary">Усі дні</button>
           </div>
-          <div id="clientReport" class="grid-2"></div>
+          <div id="clientReport"></div>
         </div>
       </section>
     </main>
